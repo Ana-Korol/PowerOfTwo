@@ -1,0 +1,39 @@
+name: PR Build and Artifacts
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build project
+        run: dotnet build --no-restore --configuration ${{ matrix.configuration }}
+
+      - name: Test project
+        run: dotnet test --no-build --configuration ${{ matrix.configuration }}
+
+      - name: Publish app
+        run: dotnet publish src/PowerOfTwo.App/PowerOfTwo.App.csproj --no-build --configuration ${{ matrix.configuration }} --output ./publish/${{ matrix.configuration }}
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PowerOfTwo-${{ matrix.configuration }}
+          path: ./publish/${{ matrix.configuration }}
